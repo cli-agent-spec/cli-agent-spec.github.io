@@ -10293,6 +10293,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1190-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.19.0 — 2026-12-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.19.0 — 2026-12-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1181-2026-12-24" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10439,7 +10467,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -10467,7 +10495,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -11237,7 +11265,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -11331,6 +11359,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1190-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.19.0 — 2026-12-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.19.0 — 2026-12-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1181-2026-12-24" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11477,7 +11533,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -11505,7 +11561,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -12275,7 +12331,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -12344,6 +12400,11 @@
 <li><code>meta.schema_version</code> inside a response is neither: it versions one command's output shape (REQ-F-022)</li>
 </ul>
 <h2 id="unreleased">Unreleased</h2>
+<h2 id="1190-2026-12-24">1.19.0 — 2026-12-24</h2>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>REQ-F-068 Help and Version Flag Purity names the stream for the root help shown on empty invocation (<code>tool</code> with no subcommand): it follows REQ-F-048's routing, so in a TTY the text goes to stdout, and in a non-TTY the text goes to stderr and stdout holds REQ-F-048's minimal JSON object, to which a CLI that emits the full response envelope adds its other fields. <strong>Who is affected:</strong> a CLI that prints root help on stdout in a pipe on the bare call met REQ-F-068 (P0, Level 2) before and no longer does. The conformance kit has no check for the bare call, so no kit result changes. The argparse example in <code>research/argparse.md</code> routes the help by TTY, and the ones in REQ-F-079 and §69 say that their plain <code>print_help()</code> is right in a TTY only (#151)</li>
+</ul>
 <h2 id="1181-2026-12-24">1.18.1 — 2026-12-24</h2>
 <h3 id="fixed">Fixed</h3>
 <ul>
@@ -12373,12 +12434,12 @@
 <ul>
 <li>REQ-C-037 Item-Wise Commands Accept Every Item in One Call (P1, Level 3): a command whose operation applies to each of several items takes them all in one invocation, through a variadic last positional declared <code>variadic: true</code> in the manifest's <code>positionals</code>, or a declared batch input on stdin or <code>--input-file</code>. Every item is validated before any is acted on, and the response reports each item in <code>summary</code> and <code>results[]</code> as REQ-C-009 does, the same shape for one item or many. §70 (single-argument arity) now maps to a requirement; the corpus has 168 requirements (#110)</li>
 </ul>
-<h3 id="changed">Changed</h3>
+<h3 id="changed_1">Changed</h3>
 <ul>
 <li><code>comparison-matrix.md</code> rates all 76 active failure modes: a §79 row (MCP ~, every other solution ✗), coverage scores recomputed over 76, and an intro that no longer pins v1.7; <code>scripts/validate_links.py</code> gains a <code>matrix</code> check that fails when a row or a score drifts from the catalog (#112)</li>
 </ul>
 <h2 id="1162-2026-11-24">1.16.2 — 2026-11-24</h2>
-<h3 id="changed_1">Changed</h3>
+<h3 id="changed_2">Changed</h3>
 <ul>
 <li>Evaluation records no longer show local machine paths</li>
 </ul>
@@ -12832,7 +12893,7 @@
 <li>Benchmark harness v2: trials per cell, tool-log grading, per-trial state isolation, <code>--regrade</code>, rendered results</li>
 <li><code>cli-agent-diagnose</code>: classifier reads <code>challenges/index.json</code> and a rule table (<code>signal_rules.py</code>) covering 31 failure modes, one or more rules per triage row; trace capture and analysis scripts (<code>filter.py</code>, <code>analyze.py</code>, <code>stats.py</code>, <code>traj.py</code>); OpenRouter models for <code>--llm</code></li>
 </ul>
-<h3 id="changed_2">Changed</h3>
+<h3 id="changed_3">Changed</h3>
 <ul>
 <li><code>cli-agent-diagnose</code> classifies a shell <code>command not found</code> as §20 (missing dependency) per triage row 4, not §52</li>
 </ul>
