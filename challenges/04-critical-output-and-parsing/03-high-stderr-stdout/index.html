@@ -10687,19 +10687,29 @@ if result.returncode != 0 and ('Usage:' in result.stdout.decode() or 'Options:' 
     raise ValueError(f&quot;Command failed (usage error): {cmd}&quot;)
 </code></pre>
 <p><strong>For CLI authors using Commander.js:</strong></p>
-<pre><code class="language-javascript">program.configureOutput({
-    writeOut: (str) =&gt; process.stderr.write(str),  // ✓ route help to stderr
-    writeErr: (str) =&gt; process.stderr.write(str),
-});
+<pre><code class="language-javascript">import { Command } from 'commander';
+
+// Routes --help; for the bare call see guides/no-args-entry-point.md
+class AgentCommand extends Command {
+    createCommand(name) { return new AgentCommand(name); }  // subcommands inherit the routing
+
+    outputHelp(context) {
+        if (process.stdout.isTTY || context?.error) return super.outputHelp(context);
+        super.outputHelp({ error: true });  // ✓ not a TTY: help text to stderr
+        const meta = { help: true, schema_ref: `${this.name()} --schema` };
+        console.log(JSON.stringify({ ok: true, data: null, meta }));  // ✓ JSON on stdout
+    }
+}
+
+const program = new AgentCommand('my-tool');
 </code></pre>
 <p><strong>For framework design:</strong>
-- Route all help output to stderr by default when stdout is not a TTY
-- Never route help or usage text to stdout, regardless of TTY state
-- When <code>isatty(stdout) == False</code>, replace help display with a structured JSON error on stdout:
+- When stdout is not a TTY, route <code>--help</code> text to stderr and write one JSON object to stdout; in a TTY, help stays on stdout (<a href="../../../requirements/f-048-help-output-routing-to-stderr-in-non-tty-mode/">REQ-F-048</a>)
+- When stdout is not a TTY and a usage error would print help, write a structured JSON error to stdout instead:
   <code>json
   {"ok": false, "error": {"code": "USAGE_ERROR", "message": "Missing required option --env",
    "hint": "Run with --schema for the full interface definition"}}</code>
-- Ensure that exit-code-2 (usage error) is always accompanied by stderr-only output, never stdout output</p>
+- Ensure that a usage error (exit <code>2</code>) never puts help or usage prose on stdout</p>
 <h3 id="evaluation">Evaluation</h3>
 <table>
 <thead>

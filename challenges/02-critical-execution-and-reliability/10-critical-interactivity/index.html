@@ -10755,8 +10755,8 @@ result = subprocess.run(
 )
 </code></pre>
 <p><strong>Also pass non-interactive flags when available:</strong></p>
-<pre><code class="language-bash"># Discover available flags first
-tool --help | grep -E '\-\-(yes|non-interactive|no-input|defaults|force)'
+<pre><code class="language-bash"># Discover available flags first; help is on either stream (REQ-F-048)
+tool --help 2&gt;&amp;1 | grep -E '\-\-(yes|non-interactive|no-input|defaults|force)'
 
 # Then call with all applicable flags
 tool deploy --yes --non-interactive

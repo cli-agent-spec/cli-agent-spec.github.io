@@ -10597,7 +10597,8 @@ def output_takes_path(help_text: str) -&gt; bool:
     return False
 
 def run_for_json(cmd: list[str]) -&gt; subprocess.CompletedProcess:
-    help_text = subprocess.run([*cmd, &quot;--help&quot;], capture_output=True, text=True).stdout
+    help_result = subprocess.run([*cmd, &quot;--help&quot;], capture_output=True, text=True)
+    help_text = help_result.stdout + help_result.stderr  # help is on either stream (REQ-F-048)
     flag = [&quot;--format&quot;, &quot;json&quot;] if &quot;--format&quot; in help_text or output_takes_path(help_text) else [&quot;--output&quot;, &quot;json&quot;]
     before = set(os.listdir(&quot;.&quot;))
     result = subprocess.run([*cmd, *flag], capture_output=True, text=True)
