@@ -10293,6 +10293,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1202-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.20.2 — 2026-12-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.20.2 — 2026-12-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comparison-matrix-8-rates-forced-color-by-one-rule-and-argparse-colors-from-python-314-159" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison matrix: §8 rates forced color by one rule, and argparse colors from Python 3.14 (#159)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1201-2026-12-24" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11448,6 +11476,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#1202-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.20.2 — 2026-12-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.20.2 — 2026-12-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#comparison-matrix-8-rates-forced-color-by-one-rule-and-argparse-colors-from-python-314-159" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison matrix: §8 rates forced color by one rule, and argparse colors from Python 3.14 (#159)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1201-2026-12-24" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12578,6 +12634,9 @@
 <li><code>meta.schema_version</code> inside a response is neither: it versions one command's output shape (REQ-F-022)</li>
 </ul>
 <h2 id="unreleased">Unreleased</h2>
+<h2 id="1202-2026-12-24">1.20.2 — 2026-12-24</h2>
+<h3 id="comparison-matrix-8-rates-forced-color-by-one-rule-and-argparse-colors-from-python-314-159">Comparison matrix: §8 rates forced color by one rule, and argparse colors from Python 3.14 (#159)</h3>
+<p><code>research/argparse.md</code> no longer says argparse never produces color: up to Python 3.13 it writes none, and from 3.14 it colors help and errors on a terminal, stays plain in a pipe, forces color into a pipe on <code>FORCE_COLOR</code>, and lets <code>NO_COLOR</code> win. §8 now states its rule in the matrix: color the caller forces on purpose is not leakage while <code>NO_COLOR</code> still wins, and color in a pipe that nobody asked for is. Every §8 reason says how its solution treats <code>FORCE_COLOR</code> or its own force setting. python-fire rises from <code>✗</code> to <code>✓</code>, since <code>termcolor</code> colors its help and errors only on a terminal, as argparse does, and its score moves from 7.2% to 8.6% (still #12). The click and typer research files no longer say Click honors <code>NO_COLOR</code>, and typer's now says it forces Rich color on <code>GITHUB_ACTIONS</code>.</p>
 <h2 id="1201-2026-12-24">1.20.1 — 2026-12-24</h2>
 <h3 id="comparison-matrix-3-rates-help-on-stdout-the-same-for-every-framework-157">Comparison matrix: §3 rates help on stdout the same for every framework (#157)</h3>
 <p>argparse, Cobra and clap print an explicit <code>--help</code> to stdout with no TTY check, as Commander.js does, so all four are now <code>~</code> for §3: <code>✓</code> needs help on stderr in a non-TTY with no author work (REQ-F-048). Scores move from 23.7% to 23.0% (argparse, now #9 behind Click), 38.2% to 37.5% (Cobra) and 38.8% to 38.2% (clap). <code>research/clap.md</code> now says which error kinds go to stdout (<code>DisplayHelp</code>, <code>DisplayVersion</code>) and which to stderr (every other kind, help on missing arguments included).</p>
