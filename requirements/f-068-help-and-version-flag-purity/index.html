@@ -10471,13 +10471,14 @@
 <h2 id="description">Description</h2>
 <p>The framework MUST guarantee that <code>--help</code> and <code>--version</code> (and their short forms <code>-h</code>, <code>-V</code>) exit before any application initialization code runs. This means: no config directory creation, no schema migration, no database connection, no network call, no credential validation, no first-run setup, no file writes of any kind. The framework dispatches help/version output directly from argument parsing, before any command handler or lifecycle hook is invoked.</p>
 <p>Agents call <code>--help</code> routinely to inspect flag schemas, discover subcommands, and extract type annotations. Any side effect on this path contaminates isolated agent environments and corrupts parallelism.</p>
-<p>Multi-command CLIs MUST render root help on empty invocation (<code>tool</code> with no subcommand) and exit 0. Erroring out on empty invocation (e.g., argparse <code>add_subparsers(required=True)</code> or a required positional <code>COMMAND</code>) is a violation: agents use the bare invocation as their standard first-contact probe for capability discovery (see §21 agent workaround), so a non-zero exit signals failure before any discovery can occur. That empty-invocation help path MUST follow the same purity guarantees as <code>--help</code>. It remains a lightweight usage surface, not an implicit substitute for <code>--schema</code> or <code>tool manifest</code>.</p>
+<p>Multi-command CLIs MUST render root help on empty invocation (<code>tool</code> with no subcommand) and exit 0. Erroring out on empty invocation (e.g., argparse <code>add_subparsers(required=True)</code> or a required positional <code>COMMAND</code>) is a violation: agents use the bare invocation as their standard first-contact probe for capability discovery (see §21 agent workaround), so a non-zero exit signals failure before any discovery can occur. That empty-invocation help path MUST follow the same purity guarantees as <code>--help</code>. The help it shows MUST also follow the output routing <a href="../f-048-help-output-routing-to-stderr-in-non-tty-mode/">REQ-F-048</a> sets for <code>--help</code>: when stdout is a TTY the text goes to stdout; when it is not, the text goes to stderr and stdout holds REQ-F-048's minimal JSON object and nothing else. A CLI that emits the full response envelope (REQ-F-004) adds its other fields to that object. It remains a lightweight usage surface, not an implicit substitute for <code>--schema</code> or <code>tool manifest</code>.</p>
 <h2 id="acceptance-criteria">Acceptance Criteria</h2>
 <ul>
 <li><code>--help</code> on a command that would otherwise fail (missing credentials, missing config, missing network) must succeed with exit 0 and produce help output</li>
 <li><code>--version</code> must succeed in a completely empty environment (<code>HOME=/tmp</code>, no config, no credentials)</li>
 <li>Neither flag creates files, directories, network connections, or log entries</li>
 <li><code>tool</code> with no subcommand MUST render root help with exit 0 — not an error, not a usage message with non-zero exit</li>
+<li>The help shown on empty invocation follows REQ-F-048's routing: in a TTY the text appears on stdout; in a non-TTY it appears only on stderr, and stdout holds one JSON object with at least the fields of REQ-F-048's minimal one (<code>ok</code>, <code>data</code>, <code>meta.help</code>, <code>meta.schema_ref</code>)</li>
 <li>That empty-invocation path creates no files, directories, network connections, or log entries</li>
 <li>Calling <code>--help</code> 1000 times in parallel produces no race conditions, no lock contention, no file conflicts</li>
 <li><code>--help</code> exit code is <code>0</code>; <code>--version</code> exit code is <code>0</code></li>
@@ -10496,7 +10497,7 @@
 <p>Not: <code>tool version 1.2.3 (built 2026-01-01 with go1.21 on linux/amd64)</code> — this format cannot be reliably parsed by <code>cut -d' ' -f2</code>.</p>
 <hr />
 <h2 id="example">Example</h2>
-<pre><code># In an environment with no config, no credentials, no network
+<pre><code># In an environment with no config, no credentials, no network; stdout is a TTY
 $ HOME=/tmp/empty TOOL_TOKEN=&quot;&quot; tool deploy --help
 Usage: tool deploy [OPTIONS]
 
@@ -10509,12 +10510,20 @@ Options:
 → no files created in /tmp/empty
 → no network connections attempted
 
+# Empty invocation, stdout is a TTY
 $ HOME=/tmp/empty TOOL_TOKEN=&quot;&quot; tool
 Usage: tool [OPTIONS] COMMAND [ARGS]...
 
 → exit code: 0
 → no files created in /tmp/empty
 → no network connections attempted
+
+# Empty invocation, stdout is not a TTY: same exit code and purity, routed as REQ-F-048 says
+$ HOME=/tmp/empty TOOL_TOKEN=&quot;&quot; tool 2&gt;/dev/null | cat
+{&quot;ok&quot;:true,&quot;data&quot;:null,&quot;meta&quot;:{&quot;help&quot;:true,&quot;schema_ref&quot;:&quot;tool --schema&quot;}}
+
+$ HOME=/tmp/empty TOOL_TOKEN=&quot;&quot; tool 1&gt;/dev/null
+Usage: tool [OPTIONS] COMMAND [ARGS]...
 </code></pre>
 <hr />
 <h2 id="related">Related</h2>
@@ -10546,6 +10555,11 @@ Usage: tool [OPTIONS] COMMAND [ARGS]...
 <td><a href="../f-047-repl-mode-prohibition-in-non-tty-context/">REQ-F-047</a></td>
 <td>F</td>
 <td>Composes: empty invocation may show root help safely instead of entering interactive mode</td>
+</tr>
+<tr>
+<td><a href="../f-048-help-output-routing-to-stderr-in-non-tty-mode/">REQ-F-048</a></td>
+<td>F</td>
+<td>Extends: the help shown on empty invocation follows the stream routing REQ-F-048 sets for <code>--help</code></td>
 </tr>
 </tbody>
 </table>

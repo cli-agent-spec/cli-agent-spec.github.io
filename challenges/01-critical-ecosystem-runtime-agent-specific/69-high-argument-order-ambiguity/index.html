@@ -10547,7 +10547,7 @@ sub = root.add_subparsers(dest=&quot;command&quot;, required=False)
 sub.add_parser(&quot;list&quot;, parents=[common])
 args = root.parse_args()
 if args.command is None:                 # bare call: root help, exit 0 (REQ-F-068)
-    root.print_help()
+    root.print_help()                    # right in a TTY only; in a pipe: text to stderr, JSON to stdout (REQ-F-048)
     raise SystemExit(0)
 fmt = getattr(args, &quot;format&quot;, &quot;json&quot;)    # default applied once, after parsing
 </code></pre>

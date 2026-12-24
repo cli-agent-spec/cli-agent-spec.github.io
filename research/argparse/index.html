@@ -10746,9 +10746,19 @@ Application logic (developer-controlled)
 <p><strong>Overrideable <code>error()</code> and <code>exit()</code> methods</strong>: Both methods are designed to be subclassed. An agent framework can wrap argparse to capture errors as structured data rather than printed text.</p>
 <p><strong><code>parse_known_args()</code></strong>: Returns unknown arguments as a list rather than erroring. Allows composable CLI tools that pass unrecognized arguments downstream.</p>
 <p><strong>Subcommand discoverability</strong>: <code>parser.parse_args(['--help'])</code> exits 0 and prints all subcommands to stdout. <code>parser.parse_args(['subcommand', '--help'])</code> prints subcommand-specific help. This is reliable and consistent.</p>
-<p><strong>Warning — two bare-invocation anti-patterns</strong>: The default <code>add_subparsers(required=False)</code> produces silent exit 0 with no output on bare invocation. Agents expect a command list on stdout; empty output fails discovery silently. Explicit <code>required=True</code> is worse: it exits 2 with "the following arguments are required: COMMAND", which agents interpret as the tool being broken. Both anti-patterns share the same fix: <code>required=False</code> combined with a default handler that prints help and exits 0:</p>
+<p><strong>Warning — two bare-invocation anti-patterns</strong>: The default <code>add_subparsers(required=False)</code> produces silent exit 0 with no output on bare invocation. Agents expect a command list; empty output fails discovery silently. Explicit <code>required=True</code> is worse: it exits 2 with "the following arguments are required: COMMAND", which agents interpret as the tool being broken. Both anti-patterns share the same fix: <code>required=False</code> combined with a default handler that prints help and exits 0. The handler routes the help by TTY, because REQ-F-068 applies REQ-F-048's stream routing to the bare call and a plain <code>print_help()</code> writes to stdout in a pipe too:</p>
 <pre><code class="language-python">subparsers = parser.add_subparsers(dest=&quot;command&quot;, required=False)
-parser.set_defaults(func=lambda args: (parser.print_help(), sys.exit(0)))
+
+def print_root_help(args):
+    if sys.stdout.isatty():
+        parser.print_help()
+    else:
+        parser.print_help(sys.stderr)
+        meta = {&quot;help&quot;: True, &quot;schema_ref&quot;: f&quot;{parser.prog} --schema&quot;}
+        print(json.dumps({&quot;ok&quot;: True, &quot;data&quot;: None, &quot;meta&quot;: meta}))
+    sys.exit(0)
+
+parser.set_defaults(func=print_root_help)
 </code></pre>
 <p>Without <code>set_defaults</code>, argparse silently does nothing on bare invocation, which also fails agents (exit 0 but no output). Both the error-exit form and the silent-success form violate REQ-F-068.</p>
 <p><strong>No external dependencies</strong>: An argparse-based CLI works in any Python environment without installation. An agent can invoke it without dependency management.</p>
