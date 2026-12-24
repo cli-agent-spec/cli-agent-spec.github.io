@@ -10308,7 +10308,12 @@
 <tr>
 <td><a href="no-args-entry-point/">The No-Args Entry Point</a></td>
 <td>First-contact discoverability, argparse anti-pattern</td>
-<td>Why bare invocation must exit 0 and how the argparse <code>required=True</code> default silently breaks agent discovery</td>
+<td>Why bare invocation must exit 0 and how argparse breaks agent discovery both ways: the default <code>required=False</code> prints nothing, an explicit <code>required=True</code> exits <code>2</code></td>
+</tr>
+<tr>
+<td><a href="python-argparse/">Levels 1 and 2 with argparse</a></td>
+<td>Python standard library, conformance levels</td>
+<td>How to meet Levels 1 and 2 with <code>argparse</code> and no dependencies: the defaults that break agents, and a short technique for each requirement</td>
 </tr>
 <tr>
 <td><a href="skill-optimizable-design/">Designing CLIs for Skill Optimization</a></td>
