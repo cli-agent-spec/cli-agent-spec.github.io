@@ -10692,7 +10692,7 @@ struct Args {
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>✓</td>
-<td><code>ColorChoice::Auto</code> detects TTY and strips ANSI; <code>--color=never</code> can be wired; <code>clap::builder::styling</code> for customization; best-in-class ANSI handling among evaluated frameworks.</td>
+<td><code>ColorChoice::Auto</code> (the default) writes help and errors through <code>anstream</code>, which strips ANSI when the stream is not a terminal and honors <code>NO_COLOR</code>, <code>CLICOLOR=0</code> and <code>TERM=dumb</code>; <code>CLICOLOR_FORCE</code> forces color into a pipe and <code>NO_COLOR</code> wins over it; <code>FORCE_COLOR</code> is not read; <code>ColorChoice::Always</code> or a wired <code>--color=always</code> is a deliberate force, not leakage, under the matrix's forced-color rule; <code>--color=never</code> can be wired; best-in-class ANSI handling among evaluated frameworks</td>
 </tr>
 <tr>
 <td>9</td>

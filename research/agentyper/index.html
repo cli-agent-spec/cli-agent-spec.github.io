@@ -10704,7 +10704,7 @@ import agentyper as typer  # everything else stays identical
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>~</td>
-<td><code>rich</code> respects <code>NO_COLOR</code>; isatty() detection; not exhaustively tested</td>
+<td>In a pipe the default format is JSON and errors are JSON when stderr is not a TTY, so no ANSI by default; <code>rich</code> forces a terminal on <code>FORCE_COLOR</code> (for an explicit <code>--format table</code>), and <code>NO_COLOR</code> removes Rich's colors but keeps bold and dim sequences, which the matrix's forced-color rule counts as leakage; not exhaustively tested</td>
 </tr>
 <tr>
 <td>9</td>

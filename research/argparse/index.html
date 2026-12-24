@@ -10680,7 +10680,7 @@
 <ol>
 <li><strong>Explicit over implicit</strong>: Every argument must be explicitly declared via <code>add_argument()</code>. Nothing is inferred from function signatures or type hints.</li>
 <li><strong>Fail-fast on bad input</strong>: By default, any parse error prints a usage message to stderr and calls <code>sys.exit(2)</code>. The exit code 2 is a POSIX convention for "misuse of shell built-ins / CLI usage error."</li>
-<li><strong>Standard library conservatism</strong>: The module evolves slowly, prioritizes backward compatibility above all else, and avoids opinionated choices about output format, color, or interactivity.</li>
+<li><strong>Standard library conservatism</strong>: The module evolves slowly, prioritizes backward compatibility above all else, and avoids opinionated choices about output format or interactivity (color arrived only in Python 3.14, and only on a terminal).</li>
 <li><strong>Extensibility through subclassing</strong>: Custom behavior is achieved by subclassing <code>ArgumentParser</code>, <code>Action</code>, <code>HelpFormatter</code>, or <code>Namespace</code>.</li>
 </ol>
 <p>Argparse's design philosophy is fundamentally <strong>neutral</strong>: it parses arguments and hands control back to the developer. It makes almost no decisions about what the command does after parsing completes. This neutrality is both its strength (maximum control) and its weakness (maximum responsibility on the developer).</p>
@@ -10784,7 +10784,7 @@ parser.set_defaults(func=print_root_help)
 <p><strong>Config file loading</strong>: Argparse does not read config files. <code>fromfile_prefix_chars</code> allows reading argument lists from files (e.g., <code>@args.txt</code>), but this is not config file loading in the usual sense.</p>
 <p><strong>Authentication / secrets</strong>: No secret masking, no secure input.</p>
 <p><strong>Observability</strong>: No built-in trace IDs, structured logging, or audit hooks.</p>
-<p><strong>Color / ANSI</strong>: Argparse produces no color output at all (plain text only). This is actually an advantage for agents.</p>
+<p><strong>Color / ANSI</strong>: Up to Python 3.13, argparse produces no color output at all (plain text only). From Python 3.14, <code>ArgumentParser(color=True)</code> is the default: help, usage and error text are colored on a terminal and plain in a pipe. The check is CPython's own (<code>_colorize.can_colorize()</code>): <code>FORCE_COLOR</code> with any non-empty value, <code>0</code> included, forces color into a pipe; <code>NO_COLOR</code> wins over <code>FORCE_COLOR</code>; <code>PYTHON_COLORS=1</code> or <code>PYTHON_COLORS=0</code> wins over both; <code>TERM=dumb</code> and <code>color=False</code> turn it off. An agent that captures output through a pipe gets plain text unless the environment forces color, so the advantage holds by default; an inherited <code>FORCE_COLOR</code> is the case to watch, and setting <code>NO_COLOR=1</code> covers it.</p>
 <p><strong>Verbosity control</strong>: No built-in <code>--verbose</code> / <code>--quiet</code> flags. The developer adds them as regular arguments.</p>
 <p><strong>Pagination</strong>: No pagination.</p>
 <hr />
@@ -10845,7 +10845,7 @@ parser.set_defaults(func=print_root_help)
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>✓</td>
-<td>Argparse produces zero ANSI/color output; help and error text is plain ASCII; no leakage possible from the framework itself</td>
+<td>Up to Python 3.13 argparse writes no ANSI; from 3.14 help and error text are colored on a terminal and plain in a pipe; <code>FORCE_COLOR</code> forces color into a pipe and <code>NO_COLOR</code> wins over it (<code>PYTHON_COLORS</code> wins over both); under the matrix's forced-color rule a force the caller sets is not leakage, so nothing leaks into a pipe by default</td>
 </tr>
 <tr>
 <td>9</td>
@@ -11013,7 +11013,7 @@ parser.set_defaults(func=print_root_help)
 <p><strong>Reliable exit code 2 for parse errors</strong>: Every malformed invocation exits with code 2 before executing any logic. Agents can detect bad invocations cheaply without inspecting stderr content.</p>
 </li>
 <li>
-<p><strong>Plain-text, zero-ANSI output</strong>: Argparse produces no color codes, no box-drawing characters, no Rich panels. All framework output is safe to capture, log, and process without stripping.</p>
+<p><strong>Plain-text output in a pipe</strong>: Argparse produces no box-drawing characters and no Rich panels. Up to Python 3.13 it writes no color codes at all; from 3.14 it colors help and errors on a terminal only, so framework output captured through a pipe is safe to log and process without stripping, unless <code>FORCE_COLOR</code> is set and <code>NO_COLOR</code> is not.</p>
 </li>
 <li>
 <p><strong><code>exit_on_error=False</code> for programmatic wrapping</strong>: Agent frameworks that embed Python can construct argparse parsers with <code>exit_on_error=False</code> and catch <code>ArgumentError</code> exceptions instead of catching <code>SystemExit</code>. This enables structured error handling without process-boundary overhead.</p>
@@ -11070,7 +11070,7 @@ parser.set_defaults(func=print_root_help)
 </ol>
 <hr />
 <h2 id="verdict">Verdict</h2>
-<p>Argparse earns more native passes than Typer on the 33-challenge rubric (4 vs. 0) because its narrow scope accidentally produces agent-friendly properties: no interactivity, plain-text output, errors on stderr, reliable exit codes, zero ANSI. However, this is the floor, not the ceiling. Argparse's scope ends precisely at the boundary of argument parsing, leaving everything agents actually need — structured output, semantic error codes, timeouts, retry hints, schema export, signal handling — entirely to the developer. In practice, an argparse-based CLI is only as agent-friendly as its developer made it, and most developers did not design for agent callers. The framework's greatest practical strength for agents is the absence of bad behaviors (no prompts, no color leakage, no hidden dependencies), rather than the presence of good ones. Argparse is the safest default for agent consumption because it constrains itself, but it provides no meaningful infrastructure for the agent-compatibility challenges that matter most.</p>
+<p>Argparse earns more native passes than Typer on the 33-challenge rubric (4 vs. 0) because its narrow scope accidentally produces agent-friendly properties: no interactivity, plain-text output, errors on stderr, reliable exit codes, no ANSI in a pipe. However, this is the floor, not the ceiling. Argparse's scope ends precisely at the boundary of argument parsing, leaving everything agents actually need — structured output, semantic error codes, timeouts, retry hints, schema export, signal handling — entirely to the developer. In practice, an argparse-based CLI is only as agent-friendly as its developer made it, and most developers did not design for agent callers. The framework's greatest practical strength for agents is the absence of bad behaviors (no prompts, no color leakage, no hidden dependencies), rather than the presence of good ones. Argparse is the safest default for agent consumption because it constrains itself, but it provides no meaningful infrastructure for the agent-compatibility challenges that matter most.</p>
 
 
 

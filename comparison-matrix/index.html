@@ -12882,7 +12882,7 @@
 <td>✓</td>
 <td>~</td>
 <td>~</td>
-<td>✗</td>
+<td>✓</td>
 <td>✗</td>
 <td>✗</td>
 <td>~</td>
@@ -14334,10 +14334,10 @@
 </tr>
 <tr>
 <td>python-fire</td>
-<td>1</td>
+<td>2</td>
 <td>9</td>
-<td>66</td>
-<td><strong>7.2%</strong></td>
+<td>65</td>
+<td><strong>8.6%</strong></td>
 </tr>
 </tbody>
 </table>
@@ -14445,14 +14445,17 @@
 <tr>
 <td>12</td>
 <td>python-fire</td>
-<td>1</td>
+<td>2</td>
 <td>9</td>
-<td>66</td>
-<td><strong>7.2%</strong></td>
+<td>65</td>
+<td><strong>8.6%</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Key observations (§3 help-stream update, current scores):</strong>
+<p><strong>Key observations (§8 forced-color update, current scores):</strong>
+- <strong>§8 is rated by one forced-color rule</strong> (stated under §8 in Part 3): color the caller forces on purpose is not leakage while <code>NO_COLOR</code> still wins; color in a pipe that nobody asked for is. python-fire rises from ✗ to ✓, since its help and errors color through <code>termcolor</code>, which writes ANSI only to a terminal and lets <code>NO_COLOR</code> win over <code>FORCE_COLOR</code>, as argparse does from Python 3.14; every other §8 mark stands
+- <strong>python-fire rises</strong> (7.2% → 8.6%) and stays #12; no other score or rank moves</p>
+<p><strong>Key observations (§3 help-stream update):</strong>
 - <strong>§3 is rated by the legend as written</strong>: ✓ means no author effort, and §3's score 3 needs <code>--help</code> on stderr in a non-TTY (REQ-F-048). argparse, cobra, and clap print an explicit <code>--help</code> to stdout with no TTY check, as commander-js does, so all four are now ~ and no solution earns ✓ for §3
 - <strong>argparse falls to #9</strong> (23.7% → 23.0%), one place below click, which it tied at #8; clap (38.8% → 38.2%) and cobra (38.2% → 37.5%) keep #4 and #5
 - No solution exceeds 58% coverage across 76 currently mapped failure modes</p>
@@ -14537,10 +14540,11 @@
 <hr />
 <h3 id="8-ansi-color-code-leakage">§8. ANSI &amp; Color Code Leakage</h3>
 <ul>
-<li><strong>Best covered by:</strong> argparse (✓), clap (✓), mcp (✓)</li>
+<li><strong>Rating rule (forced color):</strong> a solution is rated on what it writes into a pipe when nobody asked for color. A force setting the caller or author turns on deliberately (<code>FORCE_COLOR</code>, <code>CLICOLOR_FORCE</code>, <code>--color=always</code>, clap's <code>ColorChoice::Always</code>, Click's <code>color=True</code>) is not leakage, provided <code>NO_COLOR</code> still wins over the generic force variables and removes every sequence. Color that reaches a pipe without such a choice (Typer forcing a terminal under <code>GITHUB_ACTIONS</code>) is leakage, and so is a <code>NO_COLOR</code> that keeps bold or dim. A tool-specific setting such as <code>PYTHON_COLORS=1</code> may override <code>NO_COLOR</code>, as no-color.org allows. This reads §8's score 3 ("stripped unconditionally without any flag") as "no flag is needed to strip", not "no way to ask for color"</li>
+<li><strong>Best covered by:</strong> argparse (✓), python-fire (✓), clap (✓), mcp (✓)</li>
 <li><strong>Partially covered by:</strong> typer, click, cobra, agentyper, jpoehnelt-scale</li>
-<li><strong>Gap in all solutions:</strong> Partial. Argparse produces zero color by design. Clap's <code>ColorChoice::Auto</code> is the strongest active handling. MCP cannot leak ANSI because responses are typed JSON. Click/Typer strip color when not a TTY but edge cases exist.</li>
-<li><strong>Key insight:</strong> Frameworks that produce no color by default (argparse) or that actively detect TTY state (clap) are safer than those that require application code to strip ANSI.</li>
+<li><strong>Gap in all solutions:</strong> Partial. Argparse writes no color up to Python 3.13; from 3.14 it colors help and errors on a terminal only, <code>FORCE_COLOR</code> forces color into a pipe, and <code>NO_COLOR</code> wins over it. Python-fire behaves the same through <code>termcolor</code>. Clap's <code>ColorChoice::Auto</code> is the strongest active handling: <code>anstream</code> strips ANSI off a terminal, <code>CLICOLOR_FORCE</code> forces it, and <code>NO_COLOR</code> wins. MCP cannot leak ANSI because responses are typed JSON. Click strips color from <code>click.echo()</code> when not a TTY but reads no <code>NO_COLOR</code>; Typer and agentyper go through Rich, whose <code>NO_COLOR</code> keeps bold and dim, and Typer forces a terminal on <code>GITHUB_ACTIONS</code>.</li>
+<li><strong>Key insight:</strong> Frameworks that check the TTY before coloring (argparse 3.14+, python-fire, clap) are safer than those that require application code to strip ANSI, and an agent should still set <code>NO_COLOR=1</code>: every solution that reads <code>FORCE_COLOR</code> gives <code>NO_COLOR</code> precedence over it (Rich still keeps bold and dim), while <code>FORCE_COLOR=0</code> counts as set for CPython, <code>termcolor</code> and Rich, and turns color on.</li>
 </ul>
 <hr />
 <h3 id="9-binary-encoding-safety">§9. Binary &amp; Encoding Safety</h3>
@@ -15338,6 +15342,12 @@
 <td>Argument Validation Before Side Effects</td>
 <td>argparse, click, pydantic, cobra, clap, agentyper</td>
 <td>Adopt pydantic validation + two-phase enforcement</td>
+</tr>
+<tr>
+<td>8</td>
+<td>ANSI &amp; Color Code Leakage</td>
+<td>argparse, python-fire, clap, mcp</td>
+<td>Check the TTY before coloring; let <code>NO_COLOR</code> win over <code>FORCE_COLOR</code> and <code>CLICOLOR_FORCE</code> and remove every sequence</td>
 </tr>
 <tr>
 <td>9</td>

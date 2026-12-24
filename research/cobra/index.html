@@ -10681,7 +10681,7 @@
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>~</td>
-<td>No built-in TTY detection in Cobra itself; applications often use <code>isatty</code> package; <code>cobra.Command</code> does not strip ANSI automatically.</td>
+<td>Cobra's help, usage and error templates write no ANSI, and Cobra reads neither <code>NO_COLOR</code> nor <code>FORCE_COLOR</code> and has no force-color setting of its own, so the matrix's forced-color rule changes nothing here; but there is no built-in TTY detection: applications often use the <code>isatty</code> package, and <code>cobra.Command</code> does not strip ANSI from application output</td>
 </tr>
 <tr>
 <td>9</td>

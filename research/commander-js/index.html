@@ -10957,7 +10957,7 @@ await program.parseAsync(); // v7+ — returns a Promise; awaits async action ha
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>✗</td>
-<td>No built-in TTY detection or <code>NO_COLOR</code> awareness; <code>chalk</code> used by most tools auto-detects TTY but is not Commander-native</td>
+<td>v12.x has no built-in TTY detection and reads neither <code>NO_COLOR</code> nor <code>FORCE_COLOR</code>, so the matrix's forced-color rule changes nothing here; <code>chalk</code> used by most tools auto-detects TTY but is not Commander-native; Commander's default branch adds a <code>useColor()</code> check for styled help (<code>NO_COLOR</code> off, <code>FORCE_COLOR</code>/<code>CLICOLOR_FORCE</code> on, <code>NO_COLOR</code> winning over <code>CLICOLOR_FORCE</code>), not rated here</td>
 </tr>
 <tr>
 <td>9</td>

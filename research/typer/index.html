@@ -10703,7 +10703,7 @@ sys.argv
 <p><strong>Shell completion</strong>: Typer provides tab-completion generation for bash, zsh, fish, and PowerShell via Click's completion engine, enhanced by shellingham for shell detection.</p>
 <p><strong>Subcommands</strong>: Multi-level command trees are well-supported via nested <code>Typer</code> instances.</p>
 <p><strong>Enum-based choices</strong>: Python <code>Enum</code> values become constrained CLI choices automatically.</p>
-<p><strong><code>--no-color</code> / <code>TERM=dumb</code></strong>: Inherited from Click: when stdout is not a TTY or <code>NO_COLOR</code> is set, <code>typer.echo</code> strips ANSI codes. <code>typer.style()</code> respects <code>force_ansi</code> and <code>no_ansi</code> flags.</p>
+<p><strong>Color</strong>: <code>typer.echo</code> and <code>typer.secho</code> inherit Click's check: they strip ANSI codes when the stream is not a TTY, and they read neither <code>NO_COLOR</code> nor <code>FORCE_COLOR</code>. Typer's Rich help and error panels follow Rich instead: plain in a pipe, but Typer forces a terminal when <code>FORCE_COLOR</code>, <code>PY_COLORS</code> or <code>GITHUB_ACTIONS</code> is set, so on GitHub Actions the panels carry ANSI into a pipe that nobody asked to color; <code>NO_COLOR</code> then removes the colors but keeps bold and dim sequences (checked on Typer 0.29.5 with Rich 15.0.0).</p>
 <h3 id="what-it-handles-partially">What it handles partially</h3>
 <p><strong>Exit codes beyond 0/1/2</strong>: Typer has the mechanism (<code>typer.Exit(code=N)</code>), but there is no convention or enforcement for what codes mean. Each application invents its own, making agent-side interpretation unreliable across tools.</p>
 <p><strong>Output format</strong>: Typer has no built-in JSON output mode. Rich enables beautiful tables and panels for humans but produces non-parseable output for agents. Developers must manually add <code>--output-format json</code> logic and print <code>json.dumps(...)</code> themselves.</p>
@@ -10786,7 +10786,7 @@ sys.argv
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>~</td>
-<td>Click/Typer strips ANSI when not a TTY or when <code>NO_COLOR</code> is set; but Rich output may still leak formatting codes in some edge cases</td>
+<td><code>typer.echo</code> strips ANSI when not a TTY, and Rich help and errors are plain in a pipe by default; but Typer forces a Rich terminal on <code>GITHUB_ACTIONS</code> as well as <code>FORCE_COLOR</code>/<code>PY_COLORS</code>, so ANSI reaches a pipe in CI without the caller asking, and <code>NO_COLOR</code> keeps Rich's bold and dim sequences; under the matrix's forced-color rule both count as leakage</td>
 </tr>
 <tr>
 <td>9</td>

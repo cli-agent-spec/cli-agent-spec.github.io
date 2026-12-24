@@ -10597,13 +10597,13 @@
 <li><strong>Type coercion from annotations</strong>: If type hints are present, Fire coerces strings to <code>int</code>, <code>float</code>, <code>bool</code>, <code>list</code>, <code>dict</code> (via <code>ast.literal_eval</code>) automatically.</li>
 <li><strong>Method chaining as composition</strong>: Fire's chaining model can express multi-step pipelines in a single invocation, which maps reasonably to agent task decomposition.</li>
 <li><strong>Dict/list arguments</strong>: <code>--myarg='{"key": "val"}'</code> is parsed as a Python literal, enabling structured input without a custom type system.</li>
+<li><strong>No ANSI in a pipe</strong>: Fire styles its own help and error text through <code>termcolor</code> (bold, underline, red), and <code>termcolor</code> writes the codes only to a terminal. In a pipe the text is plain; <code>FORCE_COLOR</code> forces color, <code>NO_COLOR</code> (or <code>ANSI_COLORS_DISABLED</code>) wins over it, and <code>TERM=dumb</code> turns it off. Checked on Fire 0.7.1 with <code>termcolor</code> 3.4.0; Fire does not pin <code>termcolor</code>, so an old <code>termcolor</code> without the terminal check would behave differently.</li>
 </ul>
 <h3 id="what-it-handles-partially">What it handles partially</h3>
 <ul>
 <li><strong>Exit codes</strong>: Fire does not manage exit codes. An unhandled exception causes a non-zero exit, but there is no <code>UsageError</code>→exit-2 convention. Agents cannot reliably distinguish user error from system error from success.</li>
 <li><strong>Help text</strong>: <code>--help</code> works but output is auto-generated prose with Python docstring formatting; not machine-parseable and quality depends entirely on docstring discipline.</li>
 <li><strong>Stderr vs stdout</strong>: Fire writes its own help/trace/error output to stdout by default (not stderr), creating stream pollution.</li>
-<li><strong>ANSI stripping</strong>: No TTY detection; Fire's own trace output may contain formatting characters in some terminal environments.</li>
 </ul>
 <h3 id="what-it-does-not-handle">What it does not handle</h3>
 <ul>
@@ -10677,8 +10677,8 @@
 <tr>
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
-<td>✗</td>
-<td>No TTY detection or ANSI stripping; Fire's own output may include formatting in some environments.</td>
+<td>✓</td>
+<td>Fire's help and error styling goes through <code>termcolor</code>, which writes ANSI only to a terminal: plain in a pipe; <code>FORCE_COLOR</code> forces color and <code>NO_COLOR</code> wins over it; under the matrix's forced-color rule a force the caller sets is not leakage, so nothing leaks into a pipe by default (checked on 0.7.1 with <code>termcolor</code> 3.4.0)</td>
 </tr>
 <tr>
 <td>9</td>
@@ -10832,7 +10832,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Summary</strong>: Native ✓: 0 | Partial ~: 4 | Missing ✗: 29</p>
+<p><strong>Summary</strong>: Native ✓: 1 | Partial ~: 4 | Missing ✗: 28</p>
 <hr />
 <h2 id="strengths-for-agent-use">Strengths for Agent Use</h2>
 <ol>

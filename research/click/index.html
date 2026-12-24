@@ -10585,7 +10585,7 @@
 <li><strong>Type system</strong>: Built-in types include <code>INT</code>, <code>FLOAT</code>, <code>BOOL</code>, <code>UUID</code>, <code>Path</code>, <code>File</code>, <code>Choice</code>, <code>DateTime</code>, and <code>Tuple</code>. Custom types extend <code>click.ParamType</code>.</li>
 <li><strong>Lazy evaluation</strong>: <code>LazyFile</code> defers file opening until first use, enabling clean error handling and piping.</li>
 <li><strong>Testing</strong>: <code>CliRunner</code> provides a hermetic in-process test harness that captures stdout/stderr and exit codes without spawning subprocesses.</li>
-<li><strong>Output abstraction</strong>: <code>click.echo()</code> wraps <code>sys.stdout.write</code> with color stripping and encoding normalization. <code>click.secho()</code> adds style. Both respect <code>NO_COLOR</code> and <code>--no-color</code> patterns when the application wires them.</li>
+<li><strong>Output abstraction</strong>: <code>click.echo()</code> wraps <code>sys.stdout.write</code> with color stripping and encoding normalization. <code>click.secho()</code> adds style. Neither reads <code>NO_COLOR</code>; an application that wants it, or a <code>--no-color</code> flag, passes <code>color=False</code> itself.</li>
 <li><strong>Prompting and confirmation</strong>: Built-in <code>click.prompt()</code> and <code>click.confirm()</code> with <code>default</code> values and <code>hide_input</code> for secrets.</li>
 <li><strong>Plugin system</strong>: <code>click.Group</code> subclasses can implement lazy loading. <code>click-plugins</code> and similar packages extend this further.</li>
 </ul>
@@ -10597,7 +10597,7 @@
 <li><strong>Help text generation</strong>: <code>--help</code> on every command and group; machine-readable structure accessible via <code>Context.info_name</code>, <code>Command.params</code>, etc.</li>
 <li><strong>Exit codes</strong>: <code>sys.exit(code)</code> works normally; <code>click.exceptions.Exit(code)</code> and <code>UsageError</code> (exit 2) integrate cleanly. <code>standalone_mode=False</code> lets callers catch exceptions and decide codes.</li>
 <li><strong>Stderr vs stdout</strong>: <code>click.echo(err=True)</code> writes to stderr. Usage errors go to stderr by default.</li>
-<li><strong>ANSI stripping</strong>: <code>click.strip_ansi()</code> exists; <code>auto_colors</code> logic strips color when stdout is not a TTY. <code>NO_COLOR</code> env var honored if applications call <code>should_strip_ansi()</code>.</li>
+<li><strong>ANSI stripping</strong>: <code>click.strip_ansi()</code> exists; <code>should_strip_ansi()</code> strips color from <code>click.echo()</code> output when the stream is not a TTY, unless the application passes <code>color=True</code> (on <code>echo</code> or the context). Click reads neither <code>NO_COLOR</code> nor <code>FORCE_COLOR</code> (checked on Click 8.5.1).</li>
 <li><strong>Argument validation</strong>: Types are validated before the command function body executes; bad inputs raise <code>UsageError</code> before any side effects.</li>
 <li><strong>Non-interactive mode</strong>: <code>standalone_mode=True</code> (default) handles SystemExit cleanly. Options can have defaults that bypass prompts.</li>
 <li><strong>Testing harness</strong>: <code>CliRunner(mix_stderr=False)</code> separates streams, making automated testing clean.</li>
@@ -10680,7 +10680,7 @@
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>~</td>
-<td><code>should_strip_ansi()</code> + <code>auto_colors</code> strips color on non-TTY; but only if app uses <code>click.style()</code>/<code>click.echo()</code> — raw <code>print()</code> bypasses this.</td>
+<td><code>should_strip_ansi()</code> strips color on non-TTY, but only if the app writes through <code>click.echo()</code>/<code>secho()</code>, and raw <code>print()</code> bypasses it; Click's own help and errors carry no ANSI; color reaches a pipe only through the app's <code>color=True</code>, a deliberate force under the matrix's forced-color rule; Click reads neither <code>FORCE_COLOR</code> nor <code>NO_COLOR</code>, so <code>NO_COLOR</code> is the app's to wire</td>
 </tr>
 <tr>
 <td>9</td>

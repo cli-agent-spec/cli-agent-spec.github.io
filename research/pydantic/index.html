@@ -10698,7 +10698,7 @@
 <td>8</td>
 <td>ANSI &amp; Color Code Leakage</td>
 <td>✗</td>
-<td>No validator or serializer strips ANSI codes; <code>str</code> fields accept any string content</td>
+<td>No validator or serializer strips ANSI codes; <code>str</code> fields accept any string content; pydantic writes no terminal output and has no force-color setting, so the matrix's forced-color rule does not apply</td>
 </tr>
 <tr>
 <td>9</td>
