@@ -10531,17 +10531,22 @@ Error: unknown command 'auth'   # command renamed in v3.0
 &lt;!-- last-validated: 2026-04-01 --&gt;
 # AGENTS.md — My CLI
 </code></pre>
-<p>Add AGENTS.md validation to CI — run a script that checks each documented flag and command against <code>--help</code> output:</p>
+<p>Add AGENTS.md validation to CI: run a script that checks each documented flag and command against <code>--help</code> output. <a href="../../../requirements/o-046-agents-md-ci-validation/">REQ-O-046</a> publishes the full script, which reports every mismatch; this shorter one uses the same extraction and stops at the first:</p>
 <pre><code class="language-bash"># ci/validate-agents-md.sh
-BINARY_VERSION=$(my-cli --version)
-DOC_VERSION=$(grep 'cli-version:' AGENTS.md | sed 's/.*cli-version: //')
-if [ &quot;$BINARY_VERSION&quot; != &quot;$DOC_VERSION&quot; ]; then
-  echo &quot;AGENTS.md version $DOC_VERSION does not match binary $BINARY_VERSION&quot;
+BINARY_VERSION=$(my-cli --version | tr -d '[:space:]')
+DOC_VERSION=$(sed -n 's|.*cli-version: *\([^[:space:]]*\).*|\1|p' AGENTS.md)
+if [ -z &quot;$DOC_VERSION&quot; ] || [ &quot;$BINARY_VERSION&quot; != &quot;$DOC_VERSION&quot; ]; then
+  echo &quot;AGENTS.md version '$DOC_VERSION' does not match binary $BINARY_VERSION&quot;
   exit 1
 fi
-# Spot-check documented flags
-for flag in $(grep -oP '\-\-[\w-]+' AGENTS.md); do
-  if ! my-cli --help 2&gt;&amp;1 | grep -qF -- &quot;$flag&quot;; then
+# Spot-check documented flags; finding none means the extraction failed
+if ! FLAGS=$(grep -oE -- '--[[:alnum:]][[:alnum:]_-]*' AGENTS.md) || [ -z &quot;$FLAGS&quot; ]; then
+  echo &quot;No flags extracted from AGENTS.md&quot;
+  exit 1
+fi
+HELP=$(my-cli --help 2&gt;&amp;1)
+for flag in $(printf '%s\n' &quot;$FLAGS&quot; | sort -u); do
+  if ! printf '%s\n' &quot;$HELP&quot; | grep -qF -- &quot;$flag&quot;; then
     echo &quot;Flag $flag in AGENTS.md not found in --help&quot;
     exit 1
   fi

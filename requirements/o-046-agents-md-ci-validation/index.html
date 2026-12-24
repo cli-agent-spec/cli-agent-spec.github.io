@@ -10485,21 +10485,35 @@
 <h2 id="wire-format">Wire Format</h2>
 <pre><code class="language-bash"># ci/validate-agents-md.sh — run in CI on every commit touching AGENTS.md or CLI source
 
-BINARY_VERSION=$(my-cli --version | tr -d '[:space:]')
-DOC_VERSION=$(grep -oP '(?&lt;=cli-version: )\S+' AGENTS.md | tr -d '[:space:]')
+# POSIX grep and sed only: no `grep -P`, which BSD and macOS grep lack
 
+BINARY_VERSION=$(my-cli --version | tr -d '[:space:]')
+DOC_VERSION=$(sed -n 's|.*cli-version: *\([^[:space:]]*\).*|\1|p' AGENTS.md)
+
+if [ -z &quot;$DOC_VERSION&quot; ]; then
+  echo &quot;FAIL: no &lt;!-- cli-version: --&gt; field found in AGENTS.md&quot;
+  exit 1
+fi
 if [ &quot;$BINARY_VERSION&quot; != &quot;$DOC_VERSION&quot; ]; then
   echo &quot;FAIL: AGENTS.md cli-version ($DOC_VERSION) != binary version ($BINARY_VERSION)&quot;
   exit 1
 fi
 
+# A flag starts with a letter or digit after `--`, so `|---|` and `---` rules don't match.
+# A failed or empty extraction fails the check: a broken extractor must not pass
+if ! FLAGS=$(grep -oE -- '--[[:alnum:]][[:alnum:]_-]*' AGENTS.md) || [ -z &quot;$FLAGS&quot; ]; then
+  echo &quot;FAIL: no flags extracted from AGENTS.md&quot;
+  exit 1
+fi
+HELP=$(my-cli --help 2&gt;&amp;1)
+
 MISMATCHES=0
 while IFS= read -r flag; do
-  if ! my-cli --help 2&gt;&amp;1 | grep -qF -- &quot;$flag&quot;; then
+  if ! printf '%s\n' &quot;$HELP&quot; | grep -qF -- &quot;$flag&quot;; then
     echo &quot;FAIL: flag '$flag' in AGENTS.md not found in --help&quot;
     MISMATCHES=$((MISMATCHES + 1))
   fi
-done &lt; &lt;(grep -oP '\-\-[\w-]+' AGENTS.md | sort -u)
+done &lt;&lt;&lt; &quot;$(printf '%s\n' &quot;$FLAGS&quot; | sort -u)&quot;
 
 [ $MISMATCHES -eq 0 ] || exit 1
 echo &quot;PASS: AGENTS.md matches binary $BINARY_VERSION&quot;
