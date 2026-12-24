@@ -10609,7 +10609,7 @@ struct Args {
 <li><strong>Compile-time correctness</strong>: Argument definitions, subcommand exhaustiveness, and type constraints are verified at compile time. Deployed CLIs cannot have configuration bugs that survive the build.</li>
 <li><strong>Type safety</strong>: Arguments are parsed directly to Rust types (<code>PathBuf</code>, <code>u32</code>, custom types via <code>FromStr</code>); no stringly-typed intermediate representation.</li>
 <li><strong>Rich error taxonomy</strong>: <code>ErrorKind</code> enum with variants like <code>InvalidValue</code>, <code>MissingRequiredArgument</code>, <code>UnknownArgument</code>, <code>TooManyValues</code>, etc. — far richer than any other evaluated framework.</li>
-<li><strong>Stderr vs stdout</strong>: Clap writes error messages and help to stderr via <code>clap::Error::exit()</code>. <code>print()</code> writes help to stdout. Applications control output via <code>Command::set_term_width()</code> and custom writers.</li>
+<li><strong>Stderr vs stdout</strong>: In <code>clap::Error::exit()</code> and <code>print()</code> the stream follows the error's kind, not the method. <code>DisplayHelp</code> (an explicit <code>--help</code>) and <code>DisplayVersion</code> go to stdout with exit <code>0</code>, with no TTY check; every other kind goes to stderr with exit <code>2</code>, including <code>DisplayHelpOnMissingArgumentOrSubcommand</code>, the help shown when <code>arg_required_else_help</code> is set. Applications control output via <code>Command::set_term_width()</code> and custom writers.</li>
 <li><strong>Argument validation before execution</strong>: Clap parses and validates all arguments before the application sees them. No execution occurs if parsing fails.</li>
 <li><strong>Environment variable binding</strong>: <code>#[arg(env = "MY_VAR")]</code> reads from env var with proper precedence (CLI &gt; env); part of the <code>env</code> feature.</li>
 <li><strong>Shell completion</strong>: <code>clap_complete</code> generates completions at build time or runtime; <code>generate()</code> function writes to any writer.</li>
@@ -10661,8 +10661,8 @@ struct Args {
 <tr>
 <td>3</td>
 <td>Stderr vs Stdout Discipline</td>
-<td>✓</td>
-<td>Clap errors go to stderr by default; help can go to stdout or stderr depending on trigger; <code>Command::set_term_width</code> and writer injection for testing; well-controlled.</td>
+<td>~</td>
+<td>Clap errors go to stderr with exit <code>2</code> by default, help on missing arguments (<code>DisplayHelpOnMissingArgumentOrSubcommand</code>) included; an explicit <code>--help</code> (<code>DisplayHelp</code>) and <code>--version</code> go to stdout with exit <code>0</code>, with no TTY check, so in a non-TTY the author routes help (REQ-F-048), e.g. by matching <code>ErrorKind::DisplayHelp</code> and writing <code>render_help()</code> to stderr; ✓ needs help on stderr in a non-TTY with no author work (§3 score 3), so the author work makes it <code>~</code></td>
 </tr>
 <tr>
 <td>4</td>
@@ -10846,7 +10846,7 @@ struct Args {
 </tr>
 </tbody>
 </table>
-<p><strong>Summary</strong>: Native ✓: 7 | Partial ~: 13 | Missing ✗: 13</p>
+<p><strong>Summary</strong>: Native ✓: 5 | Partial ~: 15 | Missing ✗: 13</p>
 <hr />
 <h2 id="strengths-for-agent-use">Strengths for Agent Use</h2>
 <ol>

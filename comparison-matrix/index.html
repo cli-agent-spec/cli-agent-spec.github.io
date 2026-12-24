@@ -12789,14 +12789,14 @@
 <td>Stderr vs Stdout Discipline</td>
 <td>High</td>
 <td>V.Common</td>
-<td>✓</td>
 <td>~</td>
 <td>~</td>
+<td>~</td>
 <td>✗</td>
 <td>✗</td>
 <td>✗</td>
-<td>✓</td>
-<td>✓</td>
+<td>~</td>
+<td>~</td>
 <td>~</td>
 <td>~</td>
 <td>~</td>
@@ -14278,17 +14278,17 @@
 </tr>
 <tr>
 <td>clap</td>
-<td>13</td>
-<td>33</td>
+<td>12</td>
+<td>34</td>
 <td>30</td>
-<td><strong>38.8%</strong></td>
+<td><strong>38.2%</strong></td>
 </tr>
 <tr>
 <td>cobra</td>
-<td>11</td>
-<td>36</td>
+<td>10</td>
+<td>37</td>
 <td>29</td>
-<td><strong>38.2%</strong></td>
+<td><strong>37.5%</strong></td>
 </tr>
 <tr>
 <td>agentyper</td>
@@ -14305,18 +14305,18 @@
 <td><strong>29.6%</strong></td>
 </tr>
 <tr>
-<td>argparse</td>
-<td>9</td>
-<td>18</td>
-<td>49</td>
-<td><strong>23.7%</strong></td>
-</tr>
-<tr>
 <td>click</td>
 <td>2</td>
 <td>32</td>
 <td>42</td>
 <td><strong>23.7%</strong></td>
+</tr>
+<tr>
+<td>argparse</td>
+<td>8</td>
+<td>19</td>
+<td>49</td>
+<td><strong>23.0%</strong></td>
 </tr>
 <tr>
 <td>commander-js</td>
@@ -14381,18 +14381,18 @@
 <tr>
 <td>4</td>
 <td>clap</td>
-<td>13</td>
-<td>33</td>
+<td>12</td>
+<td>34</td>
 <td>30</td>
-<td><strong>38.8%</strong></td>
+<td><strong>38.2%</strong></td>
 </tr>
 <tr>
 <td>5</td>
 <td>cobra</td>
-<td>11</td>
-<td>36</td>
+<td>10</td>
+<td>37</td>
 <td>29</td>
-<td><strong>38.2%</strong></td>
+<td><strong>37.5%</strong></td>
 </tr>
 <tr>
 <td>6</td>
@@ -14412,19 +14412,19 @@
 </tr>
 <tr>
 <td>8</td>
-<td>argparse</td>
-<td>9</td>
-<td>18</td>
-<td>49</td>
-<td><strong>23.7%</strong></td>
-</tr>
-<tr>
-<td>8</td>
 <td>click</td>
 <td>2</td>
 <td>32</td>
 <td>42</td>
 <td><strong>23.7%</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>argparse</td>
+<td>8</td>
+<td>19</td>
+<td>49</td>
+<td><strong>23.0%</strong></td>
 </tr>
 <tr>
 <td>10</td>
@@ -14452,11 +14452,14 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Key observations (§79 update, current scores):</strong>
+<p><strong>Key observations (§3 help-stream update, current scores):</strong>
+- <strong>§3 is rated by the legend as written</strong>: ✓ means no author effort, and §3's score 3 needs <code>--help</code> on stderr in a non-TTY (REQ-F-048). argparse, cobra, and clap print an explicit <code>--help</code> to stdout with no TTY check, as commander-js does, so all four are now ~ and no solution earns ✓ for §3
+- <strong>argparse falls to #9</strong> (23.7% → 23.0%), one place below click, which it tied at #8; clap (38.8% → 38.2%) and cobra (38.2% → 37.5%) keep #4 and #5
+- No solution exceeds 58% coverage across 76 currently mapped failure modes</p>
+<p><strong>Key observations (§79 update):</strong>
 - <strong>The ranking is unchanged.</strong> §79 is ✗ for every solution except MCP (~), so each score falls by the larger denominator alone; <code>scripts/validate_links.py</code> now recomputes both tables from the Part 1 cells and fails when a row or a score drifts
 - <strong>MCP stays #1 at 57.2%</strong> — <code>notifications/progress</code> reports monotonic progress and can reset the client's timeout clock, but the call still blocks until the result, and nothing hands the work off or checkpoints it
-- <strong>§79 joins the universally missing list</strong>: no solution bounds a call by the caller's budget, continues the work in the background, or resumes the identical invocation from a checkpoint
-- No solution exceeds 58% coverage across 76 currently mapped failure modes</p>
+- <strong>§79 joins the universally missing list</strong>: no solution bounds a call by the caller's budget, continues the work in the background, or resumes the identical invocation from a checkpoint</p>
 <p><strong>Key observations (§75–78 update):</strong>
 - <strong>Scores are now computed from the Part 1 cells.</strong> The previous table had drifted from the matrix (it credited MCP with 28 ✓ / 27 ~ when its column held 26 / 28, and ranked pydantic above openapi); both tables above are regenerated from the rows
 - <strong>MCP stays #1 at 57.3%</strong> — earns ✓ for §76 (one JSON-RPC result per call, never bare JSONL) and §78 (typed parameters have no <code>--output</code> to misread), ~ for §75 and §77
@@ -14494,10 +14497,10 @@
 <hr />
 <h3 id="3-stderr-vs-stdout-discipline">§3. Stderr vs Stdout Discipline</h3>
 <ul>
-<li><strong>Best covered by:</strong> argparse (✓), cobra (✓), clap (✓)</li>
-<li><strong>Partially covered by:</strong> typer, click, commander-js, mcp, agentyper</li>
-<li><strong>Gap in all solutions:</strong> Partial. The three strong performers enforce it by design. MCP uses the protocol boundary (JSON-RPC on stdout, stderr for logging) rather than stream separation. Python frameworks handle error routing but not application-level output discipline.</li>
-<li><strong>Key insight:</strong> Stream discipline is solvable at the framework level — the solutions that get it right do so through APIs that route stdout and stderr correctly by default.</li>
+<li><strong>Best covered by:</strong> None achieves ✓</li>
+<li><strong>Partially covered by:</strong> argparse, typer, click, cobra, clap, commander-js, mcp, agentyper</li>
+<li><strong>Gap in all solutions:</strong> Yes. Every parser framework sends parse errors to stderr by default, and argparse, cobra, and clap route them well, but all of them print an explicit <code>--help</code> to stdout with no TTY check, so in a pipe the author has to route help to stderr (REQ-F-048). MCP uses the protocol boundary (JSON-RPC on stdout, stderr for logging) rather than stream separation. Python frameworks handle error routing but not application-level output discipline.</li>
+<li><strong>Key insight:</strong> Stream discipline is solvable at the framework level: cobra's <code>cmd.ErrOrStderr()</code> / <code>cmd.OutOrStdout()</code> already route errors correctly by default, and a framework that also checks the TTY before writing help would earn ✓.</li>
 </ul>
 <hr />
 <h3 id="4-verbosity-token-cost">§4. Verbosity &amp; Token Cost</h3>
@@ -15270,6 +15273,12 @@
 <td>Full 9-code table + named constants + enforcement</td>
 </tr>
 <tr>
+<td>3</td>
+<td>Stderr vs Stdout Discipline</td>
+<td>argparse, cobra, clap (errors on stderr)</td>
+<td>Route <code>--help</code> to stderr when stdout is not a TTY, on top of the <code>cmd.ErrOrStderr()</code> / <code>cmd.OutOrStdout()</code> pattern</td>
+</tr>
+<tr>
 <td>6</td>
 <td>Command Composition &amp; Piping</td>
 <td>python-fire (chaining), cobra</td>
@@ -15331,12 +15340,6 @@
 <td>Adopt pydantic validation + two-phase enforcement</td>
 </tr>
 <tr>
-<td>3</td>
-<td>Stderr vs Stdout Discipline</td>
-<td>argparse, cobra, clap</td>
-<td>Adopt the <code>cmd.ErrOrStderr()</code> / <code>cmd.OutOrStdout()</code> pattern</td>
-</tr>
-<tr>
 <td>9</td>
 <td>Binary &amp; Encoding Safety</td>
 <td>cobra, clap, mcp</td>
@@ -15386,7 +15389,7 @@
 <p><strong>What they're good at:</strong>
 - Argument parsing, type coercion, and help generation
 - Validation before execution (all except python-fire)
-- Stream separation (cobra, clap, argparse)
+- Error routing to stderr (cobra, clap, argparse); help still goes to stdout in a pipe
 - Shell portability (all)
 - Low barrier to entry for command authors</p>
 <p><strong>What they're blind to:</strong>

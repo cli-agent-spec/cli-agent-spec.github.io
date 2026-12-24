@@ -10650,7 +10650,7 @@
 <td>3</td>
 <td>Stderr vs Stdout Discipline</td>
 <td>~</td>
-<td><code>click.echo(err=True)</code> exists; usage errors go to stderr; but no enforcement — app can mix streams accidentally.</td>
+<td><code>click.echo(err=True)</code> exists; usage errors go to stderr; but no enforcement — app can mix streams accidentally; an explicit <code>--help</code> also goes to stdout with no TTY check, and ✓ needs help on stderr in a non-TTY with no author work (§3 score 3, REQ-F-048)</td>
 </tr>
 <tr>
 <td>4</td>

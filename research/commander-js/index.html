@@ -10927,7 +10927,7 @@ await program.parseAsync(); // v7+ — returns a Promise; awaits async action ha
 <td>3</td>
 <td>Stderr vs Stdout Discipline</td>
 <td>~</td>
-<td>Parse errors go to stderr via <code>writeErr</code>; help text goes to stdout by default, polluting agent stdout; <code>configureOutput()</code> can redirect both streams</td>
+<td>Parse errors go to stderr via <code>writeErr</code>; an explicit <code>--help</code> goes to stdout via <code>writeOut</code> by default, with no TTY check, polluting agent stdout; in a non-TTY the author routes it (REQ-F-048) with <code>configureOutput()</code>; ✓ needs help on stderr in a non-TTY with no author work (§3 score 3), so the author work makes it <code>~</code></td>
 </tr>
 <tr>
 <td>4</td>
@@ -11111,7 +11111,7 @@ await program.parseAsync(); // v7+ — returns a Promise; awaits async action ha
 </tr>
 </tbody>
 </table>
-<p><strong>Summary:</strong> Native ✓: 0 | Partial ~: 13 | Missing ✗: 20</p>
+<p><strong>Summary:</strong> Native ✓: 0 | Partial ~: 14 | Missing ✗: 19</p>
 <hr />
 <h2 id="strengths-for-agent-use">Strengths for Agent Use</h2>
 <ol>

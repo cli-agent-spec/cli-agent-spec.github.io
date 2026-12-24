@@ -10756,7 +10756,7 @@ sys.argv
 <td>3</td>
 <td>Stderr vs Stdout Discipline</td>
 <td>~</td>
-<td><code>echo(..., err=True)</code> exists; parse errors go to stderr; but no enforcement or convention for app-level output</td>
+<td><code>echo(..., err=True)</code> exists; parse errors go to stderr; but no enforcement or convention for app-level output; an explicit <code>--help</code> also goes to stdout with no TTY check (inherited from Click), and ✓ needs help on stderr in a non-TTY with no author work (§3 score 3, REQ-F-048)</td>
 </tr>
 <tr>
 <td>4</td>

@@ -10597,7 +10597,7 @@
 <h3 id="what-it-handles-natively">What it handles natively</h3>
 <ul>
 <li><strong>Exit codes</strong>: <code>RunE</code> errors → exit 1; argument validation errors → distinct exit path; <code>os.Exit(n)</code> works freely. More disciplined than Python frameworks.</li>
-<li><strong>Stderr vs stdout</strong>: Errors go to <code>cmd.ErrOrStderr()</code> (defaults to <code>os.Stderr</code>); normal output to <code>cmd.OutOrStdout()</code>. <code>SilenceUsage=true</code> prevents usage text from polluting stderr on errors.</li>
+<li><strong>Stderr vs stdout</strong>: Errors go to <code>cmd.ErrOrStderr()</code> (defaults to <code>os.Stderr</code>); normal output to <code>cmd.OutOrStdout()</code>. <code>SilenceUsage=true</code> prevents usage text from polluting stderr on errors. An explicit <code>--help</code> goes to stdout: the default <code>HelpFunc()</code> writes to <code>cmd.OutOrStdout()</code> with no TTY check, so in a non-TTY the author routes it to stderr (REQ-F-048) with <code>SetHelpFunc()</code> or <code>SetOut()</code>.</li>
 <li><strong>Argument validation</strong>: Built-in validators run before <code>Run</code>/<code>RunE</code>. Custom validators via <code>cobra.MatchAll</code> or custom <code>Args</code> functions. Validation failures produce clear messages.</li>
 <li><strong>Help discoverability</strong>: <code>--help</code> on every command; <code>help [command]</code> subcommand; structured via <code>Command.UsageTemplate()</code> and <code>Command.HelpTemplate()</code> (customizable).</li>
 <li><strong>Shell completion</strong>: Four shells supported natively; <code>ValidArgsFunction</code> enables dynamic completion — machine-readable list of valid values.</li>
@@ -10650,8 +10650,8 @@
 <tr>
 <td>3</td>
 <td>Stderr vs Stdout Discipline</td>
-<td>✓</td>
-<td><code>cmd.ErrOrStderr()</code> / <code>cmd.OutOrStdout()</code> separation enforced; <code>SilenceUsage=true</code> prevents usage text on stderr; errors routed correctly by default.</td>
+<td>~</td>
+<td><code>cmd.ErrOrStderr()</code> / <code>cmd.OutOrStdout()</code> separation; <code>SilenceUsage=true</code> prevents usage text on stderr; errors routed correctly by default; <code>--help</code> goes to stdout via <code>cmd.OutOrStdout()</code> with no TTY check, so in a non-TTY the author routes it (REQ-F-048) with <code>SetHelpFunc()</code> or <code>SetOut()</code>; ✓ needs help on stderr in a non-TTY with no author work (§3 score 3), so the author work makes it <code>~</code></td>
 </tr>
 <tr>
 <td>4</td>
@@ -10835,7 +10835,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Summary</strong>: Native ✓: 5 | Partial ~: 17 | Missing ✗: 11</p>
+<p><strong>Summary</strong>: Native ✓: 4 | Partial ~: 18 | Missing ✗: 11</p>
 <hr />
 <h2 id="strengths-for-agent-use">Strengths for Agent Use</h2>
 <ol>
