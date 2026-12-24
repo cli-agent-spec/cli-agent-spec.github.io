@@ -10456,7 +10456,7 @@ Options:
 <p>Discovery layers are orthogonal. Both dimensions matter. The entry point is the prerequisite.</p>
 <hr />
 <h2 id="the-two-argparse-anti-patterns">The Two argparse Anti-Patterns</h2>
-<p><code>add_subparsers()</code> defaults to <code>required=False</code>. On bare invocation, argparse returns silently with no output — the caller receives <code>Namespace(command=None)</code> and no error. This is itself a failure for agents, who expect a command list on stdout.</p>
+<p><code>add_subparsers()</code> defaults to <code>required=False</code>. On bare invocation, argparse returns silently with no output — the caller receives <code>Namespace(command=None)</code> and no error. This is itself a failure for agents, who expect a command list.</p>
 <p><strong>Anti-pattern 1 — default: returns silently with no output</strong></p>
 <pre><code class="language-python">parser = argparse.ArgumentParser()
 subparsers = parser.add_subparsers(dest=&quot;command&quot;)  # required=False by default
@@ -10475,11 +10475,43 @@ subparsers = parser.add_subparsers(dest=&quot;command&quot;, required=True)
 <p>Both break the entry-point contract. The fix addresses both.</p>
 <hr />
 <h2 id="the-fix-for-cli-authors">The Fix for CLI Authors</h2>
+<p>The bare call prints the same help as <code>--help</code>, so it uses the same streams, the ones <a href="../../requirements/f-048-help-output-routing-to-stderr-in-non-tty-mode/">REQ-F-048</a> sets:</p>
+<table>
+<thead>
+<tr>
+<th>stdout is</th>
+<th>Help text</th>
+<th>stdout carries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A TTY</td>
+<td>stdout</td>
+<td>The help text</td>
+</tr>
+<tr>
+<td>Not a TTY (pipe, file, agent)</td>
+<td>stderr</td>
+<td>One JSON object, nothing else</td>
+</tr>
+</tbody>
+</table>
+<p>An agent that parses stdout as JSON then never meets prose there, and the help is still one stream away. The examples print the smallest object REQ-F-048 allows; a CLI that emits the <a href="../../schemas/response-envelope/">response envelope</a> adds its other fields. <code>schema_ref</code> names the command that prints the schema, so the tool must accept <code>--schema</code>.</p>
 <h3 id="argparse">argparse</h3>
-<p>Both changes are required. <code>required=False</code> alone silently does nothing.</p>
-<pre><code class="language-python">import sys, argparse
+<p><code>required=False</code> alone silently does nothing: the default handler prints the help. Overriding <code>print_help()</code> routes it for the bare call and for <code>--help</code>, on the root and on every subcommand.</p>
+<pre><code class="language-python">import argparse, json, sys
 
-parser = argparse.ArgumentParser(description=&quot;my-tool — brief description&quot;)
+class Parser(argparse.ArgumentParser):
+    def print_help(self, file=None):
+        if file is not None or sys.stdout.isatty():
+            super().print_help(file)
+            return
+        super().print_help(sys.stderr)
+        meta = {&quot;help&quot;: True, &quot;schema_ref&quot;: f&quot;{self.prog} --schema&quot;}
+        print(json.dumps({&quot;ok&quot;: True, &quot;data&quot;: None, &quot;meta&quot;: meta}))
+
+parser = Parser(description=&quot;my-tool — brief description&quot;)
 subparsers = parser.add_subparsers(dest=&quot;command&quot;, required=False)
 
 # register subcommands here
@@ -10494,31 +10526,78 @@ args = parser.parse_args()
 args.func(args)
 </code></pre>
 <h3 id="click">Click</h3>
-<p>Click's <code>invoke_without_command=True</code> provides this correctly:</p>
-<pre><code class="language-python">@click.group(invoke_without_command=True)
+<p>Click's <code>invoke_without_command=True</code> runs the group's body on the bare call. This covers the bare call only: Click's own <code>--help</code> still prints to stdout and needs the same routing.</p>
+<pre><code class="language-python">import json, sys
+import click
+
+@click.group(invoke_without_command=True)
 @click.pass_context
 def cli(ctx):
     if ctx.invoked_subcommand is None:
-        click.echo(ctx.get_help())
+        is_tty = sys.stdout.isatty()
+        click.echo(ctx.get_help(), err=not is_tty)
+        if not is_tty:
+            meta = {&quot;help&quot;: True, &quot;schema_ref&quot;: f&quot;{ctx.command_path} --schema&quot;}
+            click.echo(json.dumps({&quot;ok&quot;: True, &quot;data&quot;: None, &quot;meta&quot;: meta}))
         # exit 0 is implicit
 </code></pre>
 <h3 id="clap-rust">clap (Rust)</h3>
-<p>clap's <code>arg_required_else_help = true</code> on the top-level command produces exit 0 with help when no subcommand is given:</p>
-<pre><code class="language-rust">#[derive(Parser)]
-#[command(arg_required_else_help = true)]
+<p>Make the subcommand an <code>Option</code> and print the help when it is <code>None</code>. Don't use <code>arg_required_else_help = true</code>: it prints the help to stderr and exits <code>2</code>. This covers the bare call only: clap's own <code>--help</code> still prints to stdout and needs the same routing.</p>
+<pre><code class="language-rust">use std::io::{self, IsTerminal};
+use clap::{CommandFactory, Parser, Subcommand};
+
+#[derive(Parser)]
 struct Cli {
     #[command(subcommand)]
     command: Option&lt;Commands&gt;,
 }
+
+fn print_root_help() -&gt; io::Result&lt;()&gt; {
+    let mut cmd = Cli::command();
+    if io::stdout().is_terminal() {
+        return cmd.print_help();
+    }
+    eprint!(&quot;{}&quot;, cmd.render_help());
+    println!(r#&quot;{{&quot;ok&quot;:true,&quot;data&quot;:null,&quot;meta&quot;:{{&quot;help&quot;:true,&quot;schema_ref&quot;:&quot;{} --schema&quot;}}}}&quot;#, cmd.get_name());
+    Ok(())
+}
+
+fn main() -&gt; io::Result&lt;()&gt; {
+    match Cli::parse().command {
+        None =&gt; print_root_help(),
+        Some(command) =&gt; run(command),
+    }
+}
 </code></pre>
 <h3 id="cobra-go">Cobra (Go)</h3>
-<p>Cobra calls the root command's <code>Run</code> or <code>RunE</code> when no subcommand is given. Set it to print help:</p>
-<pre><code class="language-go">var rootCmd = &amp;cobra.Command{
+<p>Cobra calls the root command's <code>Run</code> or <code>RunE</code> when no subcommand is given. Set it to print help, and wrap the root's help function: every subcommand inherits it, so <code>--help</code> is routed too. Unlike <code>--help</code>, the bare call runs <code>cobra.OnInitialize</code> and <code>PersistentPreRun</code> hooks, so keep config and credential setup out of them.</p>
+<pre><code class="language-go">import (
+    &quot;fmt&quot;
+    &quot;os&quot;
+
+    &quot;github.com/spf13/cobra&quot;
+    &quot;golang.org/x/term&quot;
+)
+
+var rootCmd = &amp;cobra.Command{
     Use:   &quot;my-tool&quot;,
     Short: &quot;Brief description&quot;,
     Run: func(cmd *cobra.Command, args []string) {
         cmd.Help()
     },
+}
+
+func init() {
+    printHelp := rootCmd.HelpFunc()
+    rootCmd.SetHelpFunc(func(cmd *cobra.Command, args []string) {
+        if term.IsTerminal(int(os.Stdout.Fd())) {
+            printHelp(cmd, args)
+            return
+        }
+        cmd.SetOut(os.Stderr)
+        printHelp(cmd, args)
+        fmt.Printf(`{&quot;ok&quot;:true,&quot;data&quot;:null,&quot;meta&quot;:{&quot;help&quot;:true,&quot;schema_ref&quot;:&quot;%s --schema&quot;}}`+&quot;\n&quot;, cmd.CommandPath())
+    })
 }
 </code></pre>
 <hr />
@@ -10563,7 +10642,7 @@ HELP TOPICS
 </thead>
 <tbody>
 <tr>
-<td>Bare invocation</td>
+<td>Bare invocation in a terminal</td>
 <td><code>your-tool</code></td>
 <td>Exit 0, subcommand list on stdout</td>
 </tr>
@@ -10573,17 +10652,26 @@ HELP TOPICS
 <td>Exit 0, no files created, no network calls</td>
 </tr>
 <tr>
-<td>Non-TTY pipe</td>
-<td><code>your-tool \| cat</code></td>
-<td>Help text still appears on stdout</td>
+<td>Non-TTY stdout</td>
+<td><code>your-tool 2&gt;help.txt &gt;out.json; echo $?</code></td>
+<td>Prints <code>0</code>; <code>out.json</code> is valid JSON with no help text, <code>help.txt</code> holds the subcommand list</td>
 </tr>
 </tbody>
 </table>
 <p>The clean environment check is not optional — REQ-F-068 requires that the empty-invocation path follows the same purity guarantees as <code>--help</code>. No config directory creation, no schema migration, no credential check.</p>
+<p>The non-TTY check is the one an agent sees: with the streams of REQ-F-048, the help is on stderr there and stdout stays parseable.</p>
 <hr />
 <h2 id="for-agent-builders">For Agent Builders</h2>
-<p>Agents cannot control whether the CLIs they use follow this spec. The defensive first-contact probe handles both the clean case and the error case:</p>
-<pre><code class="language-python">import subprocess, re
+<p>Agents cannot control whether the CLIs they use follow this spec. The defensive first-contact probe handles both the clean case and the error case, and finds the help whether the CLI prints it on stdout or, with the streams of REQ-F-048, on stderr with JSON on stdout:</p>
+<pre><code class="language-python">import json, re, subprocess
+
+def find_commands(result: subprocess.CompletedProcess) -&gt; list[str]:
+    find = re.compile(r'^\s{2,4}(\w[\w-]*):?\s', re.MULTILINE).findall
+    try:
+        json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return find(result.stdout) or find(result.stderr)
+    return find(result.stderr)  # JSON on stdout: the help is on stderr (REQ-F-048)
 
 def probe_cli(tool: str) -&gt; dict:
     # Attempt 1 — bare invocation
@@ -10593,9 +10681,8 @@ def probe_cli(tool: str) -&gt; dict:
         stdin=subprocess.DEVNULL,  # never inherit agent stdin (§50)
         timeout=10,
     )
-
-    if result.returncode == 0 and result.stdout.strip():
-        commands = re.findall(r'^\s{2,4}(\w[\w-]*)\s', result.stdout, re.MULTILINE)
+    commands = find_commands(result)
+    if result.returncode == 0 and commands:
         return {&quot;ok&quot;: True, &quot;commands&quot;: commands, &quot;source&quot;: &quot;bare&quot;}
 
     # Attempt 2 — explicit --help flag
@@ -10606,13 +10693,12 @@ def probe_cli(tool: str) -&gt; dict:
         timeout=10,
     )
     if fallback.returncode == 0:
-        commands = re.findall(r'^\s{2,4}(\w[\w-]*)\s', fallback.stdout, re.MULTILINE)
-        return {&quot;ok&quot;: True, &quot;commands&quot;: commands, &quot;source&quot;: &quot;help_flag&quot;}
+        return {&quot;ok&quot;: True, &quot;commands&quot;: find_commands(fallback), &quot;source&quot;: &quot;help_flag&quot;}
 
     return {&quot;ok&quot;: False, &quot;commands&quot;: [], &quot;source&quot;: &quot;none&quot;}
 </code></pre>
 <p><code>stdin=subprocess.DEVNULL</code> must be set on every invocation — not just the probe. Without it, the subprocess inherits the agent's own stdin. Any tool that silently falls back to stdin (§50) will consume it, corrupting the agent's input stream.</p>
-<p><strong>Limitation:</strong> The <code>--help</code> fallback is not guaranteed. Some tools run credential or config checks before argument parsing and exit non-zero even on <code>--help</code>. If both probes fail, classify the tool as "unknown interface" and surface the failure to the caller rather than proceeding with guessed invocations.</p>
+<p><strong>Limitation:</strong> The pattern reads any indented word as a command, so a description or a usage line can add a false one; check a name with <code>&lt;tool&gt; &lt;command&gt; --help</code> before relying on it. The <code>--help</code> fallback is not guaranteed. Some tools run credential or config checks before argument parsing and exit non-zero even on <code>--help</code>. If both probes fail, classify the tool as "unknown interface" and surface the failure to the caller rather than proceeding with guessed invocations.</p>
 <hr />
 <h2 id="for-ai-agents">For AI Agents</h2>
 <p>Use this decision table when encountering an unfamiliar CLI:</p>
@@ -10629,20 +10715,26 @@ def probe_cli(tool: str) -&gt; dict:
 <tr>
 <td>1</td>
 <td><code>&lt;tool&gt;</code></td>
-<td>Yes</td>
-<td>Parse subcommand list; try <code>--schema</code></td>
+<td>Yes, help text on stdout</td>
+<td>Parse subcommand list from stdout; try <code>--schema</code></td>
 </tr>
 <tr>
 <td>1</td>
 <td><code>&lt;tool&gt;</code></td>
-<td>No</td>
+<td>Yes, JSON on stdout and help text on stderr</td>
+<td>Parse subcommand list from stderr; try <code>--schema</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>&lt;tool&gt;</code></td>
+<td>No, or no subcommand list on either stream</td>
 <td>Try step 2</td>
 </tr>
 <tr>
 <td>2</td>
 <td><code>&lt;tool&gt; --help</code></td>
 <td>Yes</td>
-<td>Parse subcommand list; try <code>--schema</code></td>
+<td>Parse subcommand list, from stderr when stdout is JSON; try <code>--schema</code></td>
 </tr>
 <tr>
 <td>2</td>
@@ -10667,6 +10759,7 @@ def probe_cli(tool: str) -&gt; dict:
 <p>Additional signals to watch for:</p>
 <ul>
 <li>Exit 0 with no output on bare invocation: go directly to <code>--help</code></li>
+<li><code>meta.help: true</code> in the JSON on stdout: the help is on stderr, so capture stderr on every probe and don't add <code>2&gt;/dev/null</code></li>
 <li>A <code>shell</code> or <code>repl</code> entry in the subcommand list: REPL risk (§37) — never invoke these subcommands without a TTY</li>
 <li>Non-zero exit on <code>--help</code>: tool runs initialization before argument parsing — treat as partially broken; try per-command <code>&lt;tool&gt; &lt;command&gt; --help</code> directly</li>
 </ul>
@@ -10703,6 +10796,10 @@ def probe_cli(tool: str) -&gt; dict:
 <tr>
 <td><a href="../../requirements/f-068-help-and-version-flag-purity/">REQ-F-068</a></td>
 <td>Enforces: empty-invocation purity — no side effects, exit 0</td>
+</tr>
+<tr>
+<td><a href="../../requirements/f-048-help-output-routing-to-stderr-in-non-tty-mode/">REQ-F-048</a></td>
+<td>Enforces: help on stderr and JSON on stdout when stdout is not a TTY</td>
 </tr>
 <tr>
 <td><a href="../../requirements/f-009-non-interactive-mode-auto-detection/">REQ-F-009</a></td>
