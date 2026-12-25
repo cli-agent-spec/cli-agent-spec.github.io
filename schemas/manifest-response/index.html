@@ -10665,7 +10665,7 @@ Returned as the <code>data</code> field of a <a href="../response-envelope/"><co
 <td><code>framework_version</code></td>
 <td>string</td>
 <td>yes</td>
-<td>Version of the tool binary</td>
+<td>Version of the tool binary, not of the CLI framework it is built with; a <code>CommandEntry</code>'s <code>introduced_in</code>, <code>deprecated_in</code>, and <code>removed_in</code> compare against it</td>
 </tr>
 <tr>
 <td><code>etag</code></td>
@@ -11991,6 +11991,7 @@ Returned as the <code>data</code> field of a <a href="../response-envelope/"><co
 <li><strong>Declaring <code>idempotent: true</code> on a command that only deduplicates.</strong> A command that skips a repeat by its <code>--idempotency-key</code> (REQ-C-007) but appends, increments, or sends on every new key does not converge; <code>idempotent</code> means the same arguments reach the same state with or without a key</li>
 <li><strong>Repeating global options in every <code>CommandEntry.flags</code>.</strong> A global option appears once, in the root <code>flags</code>; a copy inside a command reads as a local flag that happens to share the name, and hides whether it is accepted before the command path</li>
 <li><strong>Reusing a global short alias for a local flag.</strong> <code>-f</code> meaning <code>--format</code> at the root and <code>--force</code> on one command changes meaning with position; the framework rejects it at registration</li>
+<li><strong>Filling <code>framework_version</code> with the CLI framework's own version.</strong> Click's or Cobra's version says nothing about which commands this tool ships; emit the tool's version, which <code>introduced_in</code>, <code>deprecated_in</code>, and <code>removed_in</code> compare against</li>
 <li><strong>Generating the manifest from a static file.</strong> It must be computed from live registrations or the <code>etag</code> lies</li>
 <li><strong>Separating built-ins by a hard-coded name list.</strong> Frameworks differ in which built-ins they register (<code>doctor</code>, <code>manifest</code>, <code>audit-log</code>, ...), and an application may replace one with its own command; read <code>builtin</code> instead</li>
 <li><strong>Marking an application command that replaces a built-in's name as <code>builtin: true</code>.</strong> The flag follows who registered the command, not its name; the replacement is <code>false</code></li>
