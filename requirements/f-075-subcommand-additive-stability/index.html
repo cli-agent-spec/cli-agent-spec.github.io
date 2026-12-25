@@ -10469,30 +10469,49 @@
 <p><strong>Addresses:</strong> Severity: High / Token Spend: Medium / Time: Low / Context: Medium</p>
 <hr />
 <h2 id="description">Description</h2>
-<p>The framework MUST enforce that subcommands, flags, and their documented exit codes are additive across patch and minor versions — they can be added but never removed or renamed without a deprecation period. A deprecated subcommand or flag MUST remain functional and emit a structured deprecation warning on stderr for at least one minor version before removal. The deprecation warning MUST include the replacement command or flag.</p>
+<p>Subcommands, flags, and their documented exit codes MUST be additive across patch and minor versions: they can be added but never removed or renamed without a deprecation period. The framework enforces this before release, not when a user starts the tool: it provides a command that compares the app with the manifest of its last release (the baseline) and, in its CI mode, fails the build when a subcommand or flag is gone without a deprecation release, a redirect, or a new major version. A deprecated subcommand or flag MUST remain functional and emit a structured deprecation warning on stderr for at least one minor version before removal. The deprecation warning MUST include the replacement command or flag.</p>
 <p>The framework MUST register the tool version at which each subcommand was introduced, and optionally the version at which it was deprecated, in the manifest response. This allows agents to perform compatibility checks before constructing invocations.</p>
 <h2 id="acceptance-criteria">Acceptance Criteria</h2>
 <ul>
-<li>Removing a subcommand without a prior deprecation release causes a framework registration error at startup</li>
+<li>The framework provides a pre-release check that compares the app with the last release's manifest; in its CI mode it exits non-zero when a subcommand or flag is gone without a prior deprecation release, a redirect (alias), or a new major version</li>
 <li>A deprecated subcommand executes normally and emits <code>{"level":"warn","code":"DEPRECATED","message":"use X instead","replacement":"tool new-sub"}</code> to stderr</li>
 <li><code>tool manifest</code> lists <code>introduced_in</code> and <code>deprecated_in</code> (if applicable) for each subcommand</li>
 <li>Upgrading from version N to N+1 never causes a previously working agent invocation to produce "unknown command" without prior warning</li>
 </ul>
 <hr />
 <h2 id="schema">Schema</h2>
-<p><code>manifest-response</code> — subcommand entries include <code>introduced_in</code> and optionally <code>deprecated_in</code> and <code>replacement</code></p>
+<p><a href="../../schemas/manifest-response.json"><code>manifest-response.json</code></a>: <code>CommandEntry</code> carries <code>introduced_in</code>, <code>deprecated_in</code>, <code>replacement</code>, and <code>removed_in</code>, all four optional</p>
 <hr />
 <h2 id="wire-format">Wire Format</h2>
 <p>Deprecation warning on stderr (structured):</p>
 <pre><code class="language-json">{&quot;level&quot;: &quot;warn&quot;, &quot;code&quot;: &quot;DEPRECATED&quot;, &quot;message&quot;: &quot;tool old-sub is deprecated since 2.0.0; use tool new-sub instead&quot;, &quot;replacement&quot;: &quot;tool new-sub&quot;, &quot;removed_in&quot;: &quot;3.0.0&quot;}
 </code></pre>
-<p>Manifest entry:</p>
+<p>Manifest entry (<code>tool manifest</code>, <code>data</code> field):</p>
 <pre><code class="language-json">{
-  &quot;name&quot;: &quot;old-sub&quot;,
-  &quot;introduced_in&quot;: &quot;1.0.0&quot;,
-  &quot;deprecated_in&quot;: &quot;2.0.0&quot;,
-  &quot;replacement&quot;: &quot;new-sub&quot;,
-  &quot;removed_in&quot;: &quot;3.0.0&quot;
+  &quot;schema_version&quot;: &quot;3.22&quot;,
+  &quot;framework_version&quot;: &quot;2.1.0&quot;,
+  &quot;etag&quot;: &quot;sha256:7c2e94&quot;,
+  &quot;commands&quot;: {
+    &quot;old-sub&quot;: {
+      &quot;description&quot;: &quot;Run the old workflow; deprecated in favour of new-sub&quot;,
+      &quot;danger_level&quot;: &quot;safe&quot;,
+      &quot;required_scopes&quot;: [],
+      &quot;introduced_in&quot;: &quot;1.0.0&quot;,
+      &quot;deprecated_in&quot;: &quot;2.0.0&quot;,
+      &quot;replacement&quot;: &quot;new-sub&quot;,
+      &quot;removed_in&quot;: &quot;3.0.0&quot;,
+      &quot;flags&quot;: {},
+      &quot;exit_codes&quot;: {}
+    },
+    &quot;new-sub&quot;: {
+      &quot;description&quot;: &quot;Run the workflow&quot;,
+      &quot;danger_level&quot;: &quot;safe&quot;,
+      &quot;required_scopes&quot;: [],
+      &quot;introduced_in&quot;: &quot;2.0.0&quot;,
+      &quot;flags&quot;: {},
+      &quot;exit_codes&quot;: {}
+    }
+  }
 }
 </code></pre>
 <hr />
